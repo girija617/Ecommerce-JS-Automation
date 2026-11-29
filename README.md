@@ -6,8 +6,9 @@ A learning and portfolio project built with Playwright Test, JavaScript, and the
 
 - **Login and authentication:** 14 automated tests; full suite previously passed in Chromium.
 - **Search:** 7 automated tests; all 7 passed together in Chromium.
-- **Total implemented:** 21 automated tests.
-- **Pending:** Cart, Delivery, Order Review, Confirmation, and end-to-end coverage.
+- **Cart:** 13 automated tests; full suite reported passed in Chromium.
+- **Total implemented:** 34 automated tests.
+- **Pending:** Delivery, Order Review, Confirmation, and end-to-end coverage.
 
 The planned application baseline contains 55 scenarios. Login route variations expand one baseline scenario into four executable tests.
 
@@ -21,17 +22,19 @@ The planned application baseline contains 55 scenarios. Login route variations e
 
 ## Project structure
 
-| Path                   | Purpose                                                   |
-| ---------------------- | --------------------------------------------------------- |
-| `pages/LoginPage.js`   | Login locators and reusable navigation/login actions      |
-| `pages/ProductPage.js` | Product search locator and reusable search action         |
-| `tests/login1.spec.js` | Login, authentication, protected routes, and logout tests |
-| `tests/search.spec.js` | Seven product search tests                                |
-| `playwright.config.js` | Browser, base URL, reporting, and execution settings      |
-| `package.json`         | Project metadata and dependencies                         |
-| `package-lock.json`    | Locked dependency versions                                |
-| `.gitignore`           | Excludes dependencies and generated artifacts             |
-| `README.md`            | Setup, execution, coverage, and framework documentation   |
+| Path                   | Purpose                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `pages/LoginPage.js`   | Login locators and reusable navigation/login actions                                                       |
+| `pages/ProductPage.js` | Product search locator and reusable search action                                                          |
+| `tests/login1.spec.js` | Login, authentication, protected routes, and logout tests                                                  |
+| `tests/cart.spec.js`   | Thirteen Cart tests for quantities, pricing, removal, and Checkout                                         |
+| `tests/search.spec.js` | Seven product search tests                                                                                 |
+| `playwright.config.js` | Browser, base URL, reporting, and execution settings                                                       |
+| `package.json`         | Project metadata and dependencies                                                                          |
+| `package-lock.json`    | Locked dependency versions                                                                                 |
+| `.gitignore`           | Excludes dependencies and generated artifacts                                                              |
+| `AGENTS.md`            | Repository instructions for supported AI assistants, including tutoring, coding conventions, and approvals |
+| `README.md`            | Setup, execution, coverage, and framework documentation                                                    |
 
 ## Prerequisites
 
@@ -84,6 +87,9 @@ npx playwright test
 # Login suite
 npx playwright test tests/login1.spec.js
 
+# Cart suite
+npx playwright test tests/cart.spec.js
+
 # Search suite
 npx playwright test tests/search.spec.js
 
@@ -134,10 +140,43 @@ The following IDs represent the seven Search scenarios; display formatting in te
 | TC-SEARCH-006 | Clear a matching search                       | Product card count changes from 2 to 6                                       |
 | TC-SEARCH-007 | Clear a search with no results                | All 6 cards return; “No items found” disappears                              |
 
+## Cart coverage
+
+| TCID         | Test Scenario                | Expected Outcome                                                                       |
+| ------------ | ---------------------------- | -------------------------------------------------------------------------------------- |
+| TC-CART-001  | Add Backpack Bag             | Controls appear, quantity and badge show 1                                             |
+| TC-CART-002  | Product details in Cart      | Quantity 1, unit price, subtotal and total ₹500                                        |
+| TC-CART-003  | Increase 1 to 2              | Quantity and badge 2, subtotal and total ₹1,000                                        |
+| TC-CART-004  | Increase 4 to 5              | Increase enabled at 4 and disabled at 5, quantity and badge 5, totals ₹2,500           |
+| TC-CART-005  | Decrease 5 to 4              | Increase enabled again, quantity and badge 4, totals ₹2,000                            |
+| TC-CART-006  | Decrease 2 to 1              | Product remains, quantity and badge 1, totals ₹500                                     |
+| TC-CART-007  | Remove from Products         | Add button returns after decreasing quantity 1                                         |
+| TC-CART-007B | Remove from Cart             | Row and badge disappear, empty message appears, Continue Shopping returns to Products  |
+| TC-CART-008  | Two products and three units | Quantities 2 and 1, badge 3, subtotals ₹1,000 and ₹399, total ₹1,399                   |
+| TC-CART-009  | Remove one product           | T-Shirt remains at quantity 1, badge 1, subtotal and total ₹399                        |
+| TC-CART-010  | Remove last item             | Empty message appears, row and badge disappear, Checkout disabled                      |
+| TC-CART-011  | Continue Shopping            | Returns to Products with Add available                                                 |
+| TC-CART-012  | Checkout populated Cart      | Quantity 1 and total ₹500, enabled Checkout opens /#/checkout and five delivery fields |
+
+## AI assistant instructions
+
+`AGENTS.md` in the repository root guides AI tools that support this instruction file.
+
+- Act as a Playwright tutor and code reviewer.
+- Use JavaScript, regular functions, and `async function ({ page })` for tests.
+- Give hints first and let the learner write the code. Provide full solutions when requested.
+- Follow the existing project structure and module style.
+- Keep reusable locators and actions in page objects, with scenarios and assertions in spec files.
+- Prefer reliable locators and Playwright assertions. Avoid fixed waits and preserve assertion strength.
+- Teach one scenario at a time and review each attempt before continuing.
+- Ask before editing files, installing dependencies, committing, or pushing. An explicit user request can authorize those actions.
+
+Support and automatic discovery depend on the AI tool. These instructions describe the assistant workflow. Playwright execution is controlled by the test code and configuration.
+
 ## Framework decisions
 
 - Page objects hold locators and reusable actions; specs define scenarios and assertions.
-- Login tests open Login in `beforeEach`; Search tests open Login and authenticate in `beforeEach`.
+- Login tests open Login in `beforeEach`; Search and Cart tests open Login and authenticate in `beforeEach`.
 - Each test receives its own isolated browser context and page.
 - `baseURL` supports relative navigation such as `page.goto('/#/cart')`.
 - Native alerts use dialog handlers registered before the triggering action.
@@ -222,7 +261,6 @@ test-results/
 
 ## Next milestones
 
-- Implement Cart tests
 - Implement Delivery validation
 - Implement Order Review and Confirmation tests
 - Complete the end-to-end purchase scenario
