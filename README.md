@@ -4,19 +4,24 @@ A learning and portfolio project built with Playwright Test, JavaScript, and the
 
 ## Current status
 
-- **Login and authentication:** 14 automated tests; full suite previously passed in Chromium.
-- **Search:** 7 automated tests; all 7 passed together in Chromium.
-- **Cart:** 13 automated tests; full suite reported passed in Chromium.
-- **Delivery:** 17 automated tests covering valid details, required fields, PIN/mobile validation, character restrictions, leading zeros, and correction flows.
-- **Total implemented:** 51 automated tests.
-- **Pending:** Order Review, Confirmation, and end-to-end coverage.
+The latest full Chromium regression run passed **all 63 tests**, as reported by the project owner.
 
-The planned application baseline contains 55 scenarios. Login route variations expand one baseline scenario into four executable tests.
+| Suite | Tests |
+| --- | ---: |
+| Login and authentication | 14 |
+| Search | 7 |
+| Cart | 13 |
+| Delivery | 17 |
+| Order Review and Confirmation | 11 |
+| End-to-end purchase | 1 |
+| **Total** | **63** |
+
+Firefox, WebKit, and GitHub Actions execution have not yet been validated.
 
 ## Technology
 
 - JavaScript with ES modules and regular async functions
-- Playwright Test (supplied lockfile version: 1.65.1)
+- Playwright Test (dependency versions are recorded in `package-lock.json`)
 - Page Object Model
 - HTML reports, screenshots, traces, and videos
 - Git and GitHub
@@ -32,6 +37,8 @@ The planned application baseline contains 55 scenarios. Login route variations e
 | `tests/cart.spec.js`   | Thirteen Cart tests for quantities, pricing, removal, and Checkout                                         |
 | `tests/search.spec.js` | Seven product search tests                                                                                 |
 | `tests/delivery.spec.js` | Delivery validation and successful checkout continuation tests                                           |
+| `tests/order.spec.js` | Order Review, processing, confirmation, and post-order behavior tests                                     |
+| `tests/e2e.spec.js` | Complete purchase flow from Login through order Confirmation                                         |
 | `playwright.config.js` | Browser, base URL, reporting, and execution settings                                                       |
 | `package.json`         | Project metadata and dependencies                                                                          |
 | `package-lock.json`    | Locked dependency versions                                                                                 |
@@ -41,7 +48,7 @@ The planned application baseline contains 55 scenarios. Login route variations e
 
 ## Prerequisites
 
-- Node.js 20 or newer, as required by the supplied Playwright package
+- Node.js compatible with the project's installed Playwright version
 - npm
 - Git
 - The separate ecommerce practice application running at http://localhost:3000
@@ -98,6 +105,12 @@ npx playwright test tests/search.spec.js
 
 # Delivery suite
 npx playwright test tests/delivery.spec.js
+
+# Order workflow suite
+npx playwright test tests/order.spec.js
+
+# Complete purchase flow
+npx playwright test tests/e2e.spec.js
 
 # Search suite with a visible browser
 npx playwright test tests/search.spec.js --headed
@@ -182,6 +195,30 @@ The following IDs represent the seven Search scenarios; display formatting in te
 | TC-DEL-012    | Leading zeros in valid values                     | PIN and Mobile Number preserve their leading zeros                      |
 | TC-DEL-013    | Correct invalid values                            | Corrected values clear validation and open Order Review                 |
 
+## Order Review and Confirmation coverage
+
+| TCID | Test Scenario | Expected Outcome |
+| --- | --- | --- |
+| TC-ORDER-001 | Verify Cart items and pricing before Checkout | Backpack quantity 2, T-Shirt quantity 1, unit prices ₹500/₹399, subtotals ₹1,000/₹399, total ₹1,399, and badge 3 |
+| TC-ORDER-002 | Verify items and pricing on Order Review | Product names, quantities, unit prices, subtotals, and total match the selected Cart contents |
+| TC-ORDER-003 | Verify delivery details on Review | Full name, Address, City, PIN code, and Mobile number match submitted values |
+| TC-ORDER-004 | Browser Back preserves delivery details | Checkout opens with all five input values preserved |
+| TC-ORDER-005 | Edit delivery details and return to Review | Updated values appear; quantities 2/1 and total ₹1,399 remain unchanged |
+| TC-ORDER-006 | Verify Place Order during processing | Processing button is disabled |
+| TC-ORDER-007 | Verify successful order confirmation | Confirmation opens with success message, nonempty order ID, and final total ₹1,399 |
+| TC-ORDER-008 | Repeated click events generate one order ID, instrumented | One UUID generation is observed and one order ID is displayed |
+| TC-ORDER-009 | Cart is empty after successful placement | Purchased rows and badge disappear; Cart shows the empty state |
+| TC-ORDER-010 | Continue Shopping from confirmation | Products opens; clearing search displays all six product cards |
+| TC-ORDER-011 | Separate purchases receive different IDs | Both orders have nonempty, distinct IDs |
+
+TC-ORDER-008 instruments `crypto.randomUUID` and dispatches repeated click events. ID generation is a proxy; this test does not verify backend order counts or real pointer-click behavior.
+
+## End-to-end purchase coverage
+
+| TCID        | Test Scenario                         | Expected Outcome                                                                 |
+| ----------- | ------------------------------------- | -------------------------------------------------------------------------------- |
+| TC-E2E-001  | Complete purchase from Login to order Confirmation | Selected items, quantities, total, delivery details, success message, and order ID are verified |
+
 ## AI assistant instructions
 
 `AGENTS.md` in the repository root guides AI tools that support this instruction file.
@@ -209,11 +246,13 @@ Support and automatic discovery depend on the AI tool. These instructions descri
 - Search uses a reusable `searchProduct(productName)` method.
 - `fill()` replaces the search value; `pressSequentially()` appends characters for live-search testing.
 - Delivery fields use the reusable `DeliveryPage` locators and keyboard or fill actions.
-- Clipboard paste restrictions are tested with Playwright clipboard permissions and `Control+V`.
+- Clipboard paste restrictions use browser clipboard permissions and the platform-appropriate paste shortcut (`ControlOrMeta+V`).
 - Heading assertions verify product identity; article counts verify the number of product cards.
 - Tests use awaited actions and locator assertions instead of fixed sleeps.
 
 ## Execution settings
+
+These settings reflect the supplied project documentation. `playwright.config.js` is the source of truth for execution settings.
 
 | Setting                 | Configuration                                  |
 | ----------------------- | ---------------------------------------------- |
@@ -236,8 +275,6 @@ To capture a screenshot after every test, use this setting inside `use` in `play
 ```javascript
 screenshot: "on",
 ```
-
-Remove any `@ts-ignore` associated with the previous invalid value `"only"`.
 
 This captures a screenshot at the end of each test, including passing tests. It does not capture every action.
 
@@ -288,8 +325,7 @@ test-results/
 ## Next milestones
 
 - Expand Delivery validation beyond the current 17 scenarios
-- Implement Order Review and Confirmation tests
-- Complete the end-to-end purchase scenario
+- Expand end-to-end coverage with additional purchase scenarios
 - Organize reusable test data when repetition warrants it
 - Extend page objects as new flows are automated
 - Review artifacts and practise debugging
