@@ -7,8 +7,9 @@ A learning and portfolio project built with Playwright Test, JavaScript, and the
 - **Login and authentication:** 14 automated tests; full suite previously passed in Chromium.
 - **Search:** 7 automated tests; all 7 passed together in Chromium.
 - **Cart:** 13 automated tests; full suite reported passed in Chromium.
-- **Total implemented:** 34 automated tests.
-- **Pending:** Delivery, Order Review, Confirmation, and end-to-end coverage.
+- **Delivery:** 17 automated tests covering valid details, required fields, PIN/mobile validation, character restrictions, leading zeros, and correction flows.
+- **Total implemented:** 51 automated tests.
+- **Pending:** Order Review, Confirmation, and end-to-end coverage.
 
 The planned application baseline contains 55 scenarios. Login route variations expand one baseline scenario into four executable tests.
 
@@ -26,9 +27,11 @@ The planned application baseline contains 55 scenarios. Login route variations e
 | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `pages/LoginPage.js`   | Login locators and reusable navigation/login actions                                                       |
 | `pages/ProductPage.js` | Product search locator and reusable search action                                                          |
+| `pages/DeliveryPage.js` | Delivery form locators and reusable delivery actions                                                      |
 | `tests/login1.spec.js` | Login, authentication, protected routes, and logout tests                                                  |
 | `tests/cart.spec.js`   | Thirteen Cart tests for quantities, pricing, removal, and Checkout                                         |
 | `tests/search.spec.js` | Seven product search tests                                                                                 |
+| `tests/delivery.spec.js` | Delivery validation and successful checkout continuation tests                                           |
 | `playwright.config.js` | Browser, base URL, reporting, and execution settings                                                       |
 | `package.json`         | Project metadata and dependencies                                                                          |
 | `package-lock.json`    | Locked dependency versions                                                                                 |
@@ -92,6 +95,9 @@ npx playwright test tests/cart.spec.js
 
 # Search suite
 npx playwright test tests/search.spec.js
+
+# Delivery suite
+npx playwright test tests/delivery.spec.js
 
 # Search suite with a visible browser
 npx playwright test tests/search.spec.js --headed
@@ -158,6 +164,24 @@ The following IDs represent the seven Search scenarios; display formatting in te
 | TC-CART-011  | Continue Shopping            | Returns to Products with Add available                                                 |
 | TC-CART-012  | Checkout populated Cart      | Quantity 1 and total ₹500, enabled Checkout opens /#/checkout and five delivery fields |
 
+## Delivery coverage
+
+| TCID          | Test Scenario                                      | Expected Outcome                                                        |
+| ------------- | -------------------------------------------------- | ----------------------------------------------------------------------- |
+| TC-DEL-001    | Valid delivery details                            | Valid details open the Order Review page                                |
+| TC-DEL-002    | All delivery fields empty                         | All required-field messages appear                                      |
+| TC-DEL-003A-E | Individual required field validation              | Each empty field shows its specific required-field message              |
+| TC-DEL-004    | PIN code shorter than 6 digits                    | Exactly-6-digits validation message appears                             |
+| TC-DEL-005    | PIN code with exactly 6 digits                    | Valid PIN continues to Order Review                                     |
+| TC-DEL-006    | PIN code longer than 6 digits                     | Exactly-6-digits validation message appears                             |
+| TC-DEL-007    | 9-digit mobile number                             | Exactly-10-digits validation message appears                            |
+| TC-DEL-008    | 10-digit mobile number                            | Valid mobile number continues to Order Review                           |
+| TC-DEL-009    | 11-digit mobile number                            | Exactly-10-digits validation message appears                            |
+| TC-DEL-010    | Type letters and special characters               | PIN and Mobile Number fields remain empty                               |
+| TC-DEL-011    | Paste mixed characters                            | Pasted mixed input is rejected in both fields                           |
+| TC-DEL-012    | Leading zeros in valid values                     | PIN and Mobile Number preserve their leading zeros                      |
+| TC-DEL-013    | Correct invalid values                            | Corrected values clear validation and open Order Review                 |
+
 ## AI assistant instructions
 
 `AGENTS.md` in the repository root guides AI tools that support this instruction file.
@@ -184,6 +208,8 @@ Support and automatic discovery depend on the AI tool. These instructions descri
 - Password masking is checked through the input's HTML type.
 - Search uses a reusable `searchProduct(productName)` method.
 - `fill()` replaces the search value; `pressSequentially()` appends characters for live-search testing.
+- Delivery fields use the reusable `DeliveryPage` locators and keyboard or fill actions.
+- Clipboard paste restrictions are tested with Playwright clipboard permissions and `Control+V`.
 - Heading assertions verify product identity; article counts verify the number of product cards.
 - Tests use awaited actions and locator assertions instead of fixed sleeps.
 
@@ -261,7 +287,7 @@ test-results/
 
 ## Next milestones
 
-- Implement Delivery validation
+- Expand Delivery validation beyond the current 17 scenarios
 - Implement Order Review and Confirmation tests
 - Complete the end-to-end purchase scenario
 - Organize reusable test data when repetition warrants it
