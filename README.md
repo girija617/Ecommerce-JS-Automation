@@ -1,10 +1,10 @@
 # Ecommerce JavaScript Automation
 
-A learning and portfolio project built with Playwright Test, JavaScript, and the Page Object Model (POM). Tests run against a separate local ecommerce practice application.
+A learning and portfolio project built with Playwright Test, JavaScript, and the Page Object Model (POM). The repository includes the ecommerce practice application, reusable page objects, shared delivery data, and a GitHub Actions workflow.
 
 ## Current status
 
-The latest full Chromium regression run passed **all 63 tests**, as reported by the project owner.
+**All 63 tests pass locally and in GitHub Actions with Chromium.** The verified CI run used one worker and completed test execution in 43.5 seconds. The HTML report upload also succeeded.
 
 | Suite | Tests |
 | --- | ---: |
@@ -16,7 +16,7 @@ The latest full Chromium regression run passed **all 63 tests**, as reported by 
 | End-to-end purchase | 1 |
 | **Total** | **63** |
 
-Firefox, WebKit, and GitHub Actions execution have not yet been validated.
+Chromium CI execution is verified on Ubuntu. Firefox and WebKit coverage remain pending.
 
 ## Technology
 
@@ -24,14 +24,14 @@ Firefox, WebKit, and GitHub Actions execution have not yet been validated.
 - Playwright Test (dependency versions are recorded in `package-lock.json`)
 - Page Object Model
 - HTML reports, screenshots, traces, and videos
-- Git and GitHub
+- Git, GitHub, and GitHub Actions
 
 ## Project structure
 
 | Path                   | Purpose                                                                                                    |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `pages/LoginPage.js`   | Login locators and reusable navigation/login actions                                                       |
-| `pages/ProductPage.js` | Product search locator and reusable search action                                                          |
+| `pages/ProductPage.js` | Search, parameterized Add/Increase actions, and Cart navigation                                                          |
 | `pages/DeliveryPage.js` | Delivery form locators and reusable delivery actions                                                      |
 | `tests/login1.spec.js` | Login, authentication, protected routes, and logout tests                                                  |
 | `tests/cart.spec.js`   | Thirteen Cart tests for quantities, pricing, removal, and Checkout                                         |
@@ -46,14 +46,22 @@ Firefox, WebKit, and GitHub Actions execution have not yet been validated.
 | `AGENTS.md`            | Repository instructions for supported AI assistants, including tutoring, coding conventions, and approvals |
 | `README.md`            | Setup, execution, coverage, and framework documentation                                                    |
 
+Additional project components:
+
+| Path | Purpose |
+| --- | --- |
+| `app/` | Included demo application: HTML, CSS, JavaScript, and Node.js server |
+| `pages/CartPage.js` | Reusable Checkout button locator and navigation |
+| `pages/OrderReviewPage.js` | Place Order button locator and action |
+| `test-data/deliveryData.js` | Exported `validDeliveryDetails` object |
+| `.github/workflows/playwright.yml` | Automated Chromium execution and report upload |
+
 ## Prerequisites
 
 - Node.js compatible with the project's installed Playwright version
 - npm
 - Git
-- The separate ecommerce practice application running at http://localhost:3000
-
-The application source is separate from this automation repository. Cloning this repository does not provide the website or start its server.
+The practice application is included in `app/`. Its server uses built-in Node.js modules and needs no separate dependency installation.
 
 ## Set up on a new computer
 
@@ -67,24 +75,34 @@ npx playwright install chromium
 
 These installation steps are for a fresh checkout. An existing working installation does not need to be recreated.
 
-## Start the practice website
+## Application startup
 
-In a separate terminal, open the website folder containing `server.cjs` and run:
+Playwright starts the included application automatically before tests:
 
-```bash
-node server.cjs
+```javascript
+webServer: {
+  command: "node app/server.cjs",
+  url: "http://localhost:3000",
+  reuseExistingServer: !process.env.CI,
+},
 ```
 
-Open http://localhost:3000 and keep that terminal running during tests.
+Locally, an existing server at that URL is reused. In CI, Playwright starts a fresh server. Playwright stops the server it started after the test run.
 
-The configuration's `webServer` section is commented out, so Playwright does not start the website automatically.
+For manual exploration, run this from the repository root:
+
+```bash
+node app/server.cjs
+```
+
+Open [http://localhost:3000](http://localhost:3000). Press Control+C in that terminal to stop a manually started server.
 
 Practice credentials, for this demo only:
 
-| Field    | Value             |
-| -------- | ----------------- |
-| Email    | `admin@local.com` |
-| Password | `Admin123#`       |
+| Field | Value |
+| --- | --- |
+| Email | `admin@local.com` |
+| Password | `Admin123#` |
 
 ## Run tests
 
@@ -243,7 +261,11 @@ Support and automatic discovery depend on the AI tool. These instructions descri
 - Native alerts use dialog handlers registered before the triggering action.
 - Inline validation messages use page locators.
 - Password masking is checked through the input's HTML type.
-- Search uses a reusable `searchProduct(productName)` method.
+- Products use reusable `searchProduct(productName)`, `addProductToCart(productName)`, `increaseProductQuantity(productName)`, and `openCart()` actions.
+- `CartPage.openCheckout()` handles Checkout navigation; `OrderReviewPage.placeOrder()` handles order placement.
+- Products quantity actions remain on Products; Cart quantity actions are not redirected through ProductPage.
+- The E2E test imports `validDeliveryDetails` from `test-data/deliveryData.js`.
+- Delivery filling and submission remain separate actions.
 - `fill()` replaces the search value; `pressSequentially()` appends characters for live-search testing.
 - Delivery fields use the reusable `DeliveryPage` locators and keyboard or fill actions.
 - Clipboard paste restrictions use browser clipboard permissions and the platform-appropriate paste shortcut (`ControlOrMeta+V`).
@@ -266,7 +288,30 @@ These settings reflect the supplied project documentation. `playwright.config.js
 | Reporter                | HTML                                           |
 | Traces                  | `on`                                           |
 | Videos                  | `on`                                           |
-| Desired screenshot mode | `on` — every test                              |
+| Screenshots | `on` — every test                              |
+
+## GitHub Actions
+
+The workflow is stored at `.github/workflows/playwright.yml`.
+
+| Item | Configuration |
+| --- | --- |
+| Triggers | Pushes to, and pull requests targeting, `main`, `master`, or `ecommerce-practice` |
+| Runner | `ubuntu-latest` |
+| Checkout | `actions/checkout@v5` |
+| Node setup | `actions/setup-node@v5`, `node-version: lts/*` |
+| Dependencies | `npm ci` |
+| Browser installation | `npx playwright install --with-deps chromium` |
+| Test command | `npx playwright test` |
+| Application startup | Playwright `webServer` |
+| Report upload | `actions/upload-artifact@v6` |
+| Artifact name | `playwright-report` |
+| Retention | 30 days |
+| Upload condition | Runs unless the job is cancelled |
+
+**Verified result:** 63 tests passed using one worker, with successful report upload.
+
+To review a run, open the repository's **Actions → Playwright Tests** page. Open the job logs to inspect results. Download the `playwright-report` artifact from the run summary to inspect the HTML report locally.
 
 ## Screenshots
 
@@ -313,7 +358,7 @@ test-results/
 
 | Symptom                             | Check                                                                     |
 | ----------------------------------- | ------------------------------------------------------------------------- |
-| Connection refused at localhost     | Start the website server and confirm port 3000 is available               |
+| Connection refused at localhost     | Check the webServer command, app/server.cjs, and port 3000 availability               |
 | No tests found                      | Run from the project root and check `testDir` and the `.spec.js` filename |
 | Browser executable missing          | Run `npx playwright install chromium`                                     |
 | Import syntax error                 | Confirm `package.json` contains `"type": "module"`                        |
@@ -326,10 +371,10 @@ test-results/
 
 - Expand Delivery validation beyond the current 17 scenarios
 - Expand end-to-end coverage with additional purchase scenarios
-- Organize reusable test data when repetition warrants it
+- Extend shared test data where repetition warrants it
 - Extend page objects as new flows are automated
 - Review artifacts and practise debugging
-- Configure and validate GitHub Actions with an available application server
+- Practise diagnosing CI failures using uploaded reports and traces
 - Expand browser coverage after Chromium validation
 
-GitHub Actions execution has not been verified. CI must provide the separate practice application before this localhost-based suite can run successfully.
+The included demo application and automatic webServer startup have been validated in GitHub Actions.
