@@ -80,4 +80,10 @@ export default defineConfig({
   //   url: 'http://localhost:3000',
   //   reuseExistingServer: !process.env.CI,
   // },
+
+  webServer: {
+    command: "node app/server.cjs",
+    url: "http://localhost:3000",
+    reuseExistingServer: !process.env.CI,
+  },
 });
