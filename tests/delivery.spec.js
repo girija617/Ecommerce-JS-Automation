@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { ProductPage } from "../pages/ProductPage.js";
 import { LoginPage } from "../pages/LoginPage.js";
 import { DeliveryPage } from "../pages/DeliveryPage.js";
+import { CartPage } from "../pages/CartPage.js";
 
 test.beforeEach(async function ({ page }) {
   // Sign in so cart and checkout actions are available.
@@ -18,8 +19,8 @@ test.beforeEach(async function ({ page }) {
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByText("Backpack Bag", { exact: true })).toBeVisible();
 
   // Confirm the cart shows quantity 1 and ₹500 total.
@@ -28,7 +29,8 @@ test.beforeEach(async function ({ page }) {
 
   // Proceed to Checkout and verify the checkout URL.
   await expect(page.getByRole("button", { name: "Checkout" })).toBeEnabled();
-  await page.getByRole("button", { name: "Checkout" }).click();
+  const cartPage = new CartPage(page);
+  await cartPage.openCheckout();
   await expect(page).toHaveURL("/#/checkout");
 });
 test("TC-DEL-001 — Valid delivery details open Order Review.", async function ({

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { ProductPage } from "../pages/ProductPage.js";
 import { LoginPage } from "../pages/LoginPage.js";
+import { CartPage } from "../pages/CartPage.js";
 
 test.beforeEach(async function ({ page }) {
   // Start each test with a signed-in user so cart actions are available.
@@ -22,7 +23,7 @@ test("TC-CART-001 — Add Backpack Bag to the cart.", async function name({
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
   await expect(page.locator("div.quantity")).toHaveCount(1);
   await expect(
     page.getByLabel("Increase Backpack Bag quantity", { exact: true }),
@@ -49,8 +50,8 @@ test("TC-CART-002 — Added product appears correctly in Cart.", async function 
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByLabel("Cart").click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByText("Backpack Bag", { exact: true })).toBeVisible();
 
   // The cart row should show quantity one, a unit price of ₹500, and a ₹500 total.
@@ -77,8 +78,8 @@ test("TC-CART-003 — Increase product quantity from 1 to 2.", async function na
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByText("Backpack Bag", { exact: true })).toBeVisible();
 
   // Confirm the initial quantity in the cart is 1.
@@ -99,6 +100,8 @@ test("TC-CART-003 — Increase product quantity from 1 to 2.", async function na
 test("TC-CART-004 – Increase quantity from 4 to the maximum of 5.", async function name({
   page,
 }) {
+  const productPage = new ProductPage(page);
+
   // Add Backpack Bag to the cart and open the Cart view.
   await expect(
     page.getByRole("heading", {
@@ -107,8 +110,8 @@ test("TC-CART-004 – Increase quantity from 4 to the maximum of 5.", async func
     }),
   ).toBeVisible();
 
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByText("Backpack Bag", { exact: true })).toBeVisible();
 
   // Confirm the initial quantity in the cart is 1.
@@ -149,6 +152,8 @@ test("TC-CART-004 – Increase quantity from 4 to the maximum of 5.", async func
 test("TC-CART-005 — Decrease quantity from 5 to 4.", async function name({
   page,
 }) {
+  const productPage = new ProductPage(page);
+
   // Add Backpack Bag to the cart and open the Cart view.
   await expect(
     page.getByRole("heading", {
@@ -156,8 +161,8 @@ test("TC-CART-005 — Decrease quantity from 5 to 4.", async function name({
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByText("Backpack Bag", { exact: true })).toBeVisible();
 
   // Confirm the initial quantity in the cart is 1.
@@ -196,8 +201,8 @@ test("TC-CART-006 — Decrease quantity from 2 to 1.", async function ({ page })
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByText("Backpack Bag", { exact: true })).toBeVisible();
 
   // Confirm the initial quantity is 1, then increase it to 2.
@@ -238,7 +243,7 @@ test("TC-CART-007 — Decreasing quantity from 1 removes the product from produc
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
   await expect(page.getByTestId("quantity-P001")).toHaveText("1");
   // Decrease the quantity from 1 to 0.
   await page.getByLabel("Decrease Backpack Bag quantity").click();
@@ -257,8 +262,8 @@ test("TC-CART-007B — Remove a product from Cart page", async function ({
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByText("Backpack Bag", { exact: true })).toBeVisible();
   await expect(page.getByTestId("quantity-P001")).toHaveText("1");
   await expect(page.getByTestId("cart-badge")).toHaveText("1");
@@ -280,14 +285,12 @@ test("TC-CART-008 — Verify quantities and totals for two products.", async fun
   const productPage = new ProductPage(page);
 
   await productPage.searchProduct("Backpack Bag");
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page
-    .getByLabel("Increase Backpack Bag quantity", { exact: true })
-    .click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.increaseProductQuantity("Backpack Bag");
 
   await productPage.searchProduct("Cotton T-Shirt");
-  await page.getByLabel("Add Cotton T-Shirt to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Cotton T-Shirt");
+  await productPage.openCart();
 
   await expect(
     page.getByRole("cell", { name: "Backpack Bag", exact: true }),
@@ -313,14 +316,12 @@ test("TC-CART-009 — Removing one product preserves the other and updates total
   const productPage = new ProductPage(page);
 
   await productPage.searchProduct("Backpack Bag");
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page
-    .getByLabel("Increase Backpack Bag quantity", { exact: true })
-    .click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.increaseProductQuantity("Backpack Bag");
 
   await productPage.searchProduct("Cotton T-Shirt");
-  await page.getByLabel("Add Cotton T-Shirt to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Cotton T-Shirt");
+  await productPage.openCart();
 
   await expect(
     page.getByRole("cell", { name: "Backpack Bag", exact: true }),
@@ -359,8 +360,8 @@ test("TC-CART-010 — Removing the last item displays the empty-cart state", asy
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByText("Backpack Bag", { exact: true })).toBeVisible();
   await expect(page.getByTestId("quantity-P001")).toHaveText("1");
   await expect(page.getByTestId("cart-badge")).toHaveText("1");
@@ -389,8 +390,8 @@ test("TC-CART-011 — Continue Shopping returns to Products", async function ({
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByText("Backpack Bag", { exact: true })).toBeVisible();
   await expect(page.getByTestId("quantity-P001")).toHaveText("1");
   await expect(page.getByTestId("cart-badge")).toHaveText("1");
@@ -418,8 +419,8 @@ test("TC-CART-012 — Add Backpack Bag to the cart.", async function ({ page }) 
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByText("Backpack Bag", { exact: true })).toBeVisible();
 
   // Confirm the initial quantity is 1
@@ -427,7 +428,8 @@ test("TC-CART-012 — Add Backpack Bag to the cart.", async function ({ page }) 
   await expect(page.getByTestId("cart-total")).toHaveText("₹500");
 
   await expect(page.getByRole("button", { name: "Checkout" })).toBeEnabled();
-  await page.getByRole("button", { name: "Checkout" }).click();
+  const cartPage = new CartPage(page);
+  await cartPage.openCheckout();
   await expect(page).toHaveURL("/#/checkout");
   await expect(page.getByLabel("Full name")).toBeVisible();
   await expect(page.getByLabel("Address")).toBeVisible();

@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 import { ProductPage } from "../pages/ProductPage.js";
 import { LoginPage } from "../pages/LoginPage.js";
 import { DeliveryPage } from "../pages/DeliveryPage.js";
+  import { CartPage } from "../pages/CartPage.js";
+import { OrderReviewPage } from "../pages/OrderReviewPage.js";
 
 test.beforeEach(async function ({ page }) {
   const loginPage = new LoginPage(page);
@@ -11,21 +13,20 @@ test.beforeEach(async function ({ page }) {
   const productPage = new ProductPage(page);
 
   await productPage.searchProduct("Backpack Bag");
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
+  await productPage.addProductToCart("Backpack Bag");
 
-  await page
-    .getByLabel("Increase Backpack Bag quantity", { exact: true })
-    .click();
+  await productPage.increaseProductQuantity("Backpack Bag");
 
   await productPage.searchProduct("Cotton T-Shirt");
-  await page.getByLabel("Add Cotton T-Shirt to cart", { exact: true }).click();
+  await productPage.addProductToCart("Cotton T-Shirt");
 
-  await page.getByLabel("Cart", { exact: true }).click();
+  await productPage.openCart();
   await expect(page).toHaveURL("/#/cart");
 });
 
 async function openCheckoutWithValidDeliveryDetails(page) {
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  const cartPage = new CartPage(page);
+  await cartPage.openCheckout();
 
   const deliveryPage = new DeliveryPage(page);
   await deliveryPage.fillDeliveryDetails(
@@ -237,7 +238,8 @@ test("TC-ORDER-006 — Verify Place Order during processing", async function ({
     page.getByText("Mobile number: 9876543210", { exact: true }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Place Order" }).click();
+  const orderReviewPage = new OrderReviewPage(page);
+  await orderReviewPage.placeOrder();
   await expect(page.getByRole("button", { name: "Processing" })).toBeDisabled();
 });
 
@@ -275,7 +277,8 @@ test("TC-ORDER-007 — Verify successful order confirmation", async function ({
     page.getByText("Mobile number: 9876543210", { exact: true }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Place Order" }).click();
+  const orderReviewPage = new OrderReviewPage(page);
+  await orderReviewPage.placeOrder();
   await expect(page.getByRole("button", { name: "Processing" })).toBeDisabled();
 
   await expect(page).toHaveURL("/#/confirmation");
@@ -333,7 +336,8 @@ test("TC-ORDER-009 — Cart is empty after successful order placement.", async f
   await expect(page).toHaveURL("/#/checkout");
 
   await deliveryPage.continueToReview();
-  await page.getByRole("button", { name: "Place Order" }).click();
+  const orderReviewPage = new OrderReviewPage(page);
+  await orderReviewPage.placeOrder();
   await expect(page).toHaveURL("/#/confirmation");
 
   // The cart badge disappears after the order is placed.
@@ -354,7 +358,8 @@ test("TC-ORDER-010 — Continue Shopping from confirmation opens Products.", asy
   await expect(page).toHaveURL("/#/checkout");
 
   await deliveryPage.continueToReview();
-  await page.getByRole("button", { name: "Place Order" }).click();
+  const orderReviewPage = new OrderReviewPage(page);
+  await orderReviewPage.placeOrder();
   await expect(page).toHaveURL("/#/confirmation");
 
   await page.getByRole("link", { name: "Continue Shopping" }).click();
@@ -372,7 +377,8 @@ test("TC-ORDER-011 — Two separate successful orders have different IDs.", asyn
   await expect(page).toHaveURL("/#/checkout");
 
   await deliveryPage.continueToReview();
-  await page.getByRole("button", { name: "Place Order" }).click();
+  const orderReviewPage = new OrderReviewPage(page);
+  await orderReviewPage.placeOrder();
   await expect(page).toHaveURL("/#/confirmation");
 
   const firstOrderId = page.getByTestId("order-id");
@@ -384,12 +390,12 @@ test("TC-ORDER-011 — Two separate successful orders have different IDs.", asyn
   await expect(page).toHaveURL("/#/products");
   const productPage = new ProductPage(page);
   await productPage.searchProduct("Backpack Bag");
-  await page.getByLabel("Add Backpack Bag to cart", { exact: true }).click();
-  await page.getByRole("link", { name: "Cart" }).click();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.openCart();
   await expect(page.getByTestId("cart-row-P001")).toBeVisible();
   deliveryPage = await openCheckoutWithValidDeliveryDetails(page);
   await deliveryPage.continueToReview();
-  await page.getByRole("button", { name: "Place Order" }).click();
+  await orderReviewPage.placeOrder();
   await expect(page).toHaveURL("/#/confirmation");
 
   const secondOrderId = page.getByTestId("order-id");
