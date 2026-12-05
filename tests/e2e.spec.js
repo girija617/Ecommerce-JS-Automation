@@ -4,6 +4,7 @@ import { ProductPage } from "../pages/ProductPage.js";
 import { DeliveryPage } from "../pages/DeliveryPage.js";
 import {CartPage} from "../pages/CartPage.js";
 import {OrderReviewPage} from "../pages/OrderReviewPage.js";
+import { validDeliveryDetails } from "../test-data/deliveryData.js";
 
 test("TC-E2E-001 — Complete a purchase from login through confirmation.", async function ({
   page,
@@ -52,11 +53,11 @@ test("TC-E2E-001 — Complete a purchase from login through confirmation.", asyn
 
   const deliveryPage = new DeliveryPage(page);
   await deliveryPage.fillDeliveryDetails(
-    "Test User",
-    "123 Main St",
-    "Bengaluru",
-    "560001",
-    "9876543210",
+      validDeliveryDetails.fullName,
+      validDeliveryDetails.address,
+      validDeliveryDetails.city,
+      validDeliveryDetails.pinCode,
+      validDeliveryDetails.mobile,
   );
   await deliveryPage.continueToReview();
 
