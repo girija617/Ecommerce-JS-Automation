@@ -3,6 +3,7 @@ import { LoginPage } from "../pages/LoginPage.js";
 import { ProductPage } from "../pages/ProductPage.js";
 import { DeliveryPage } from "../pages/DeliveryPage.js";
 import {CartPage} from "../pages/CartPage.js";
+import {OrderReviewPage} from "../pages/OrderReviewPage.js";
 
 test("TC-E2E-001 — Complete a purchase from login through confirmation.", async function ({
   page,
@@ -93,7 +94,8 @@ test("TC-E2E-001 — Complete a purchase from login through confirmation.", asyn
     page.getByText("Order total: ₹1,399", { exact: true }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Place Order" }).click();
+  const orderPage = new OrderReviewPage(page);
+  await orderPage.placeOrder();
   await expect(page).toHaveURL("/#/confirmation");
   await expect(
     page.getByText("Order placed successfully.", { exact: true }),
