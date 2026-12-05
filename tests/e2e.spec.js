@@ -20,14 +20,14 @@ test("TC-E2E-001 — Complete a purchase from login through confirmation.", asyn
   await expect(
     page.getByRole("heading", { name: "Backpack Bag", exact: true }),
   ).toBeVisible();
-  await productPage.addBackpackToCart();
-  await productPage.increaseBackpackQuantity();
+  await productPage.addProductToCart("Backpack Bag");
+  await productPage.increaseProductQuantity("Backpack Bag");
 
   await productPage.searchProduct("Cotton T-Shirt");
   await expect(
     page.getByRole("heading", { name: "Cotton T-Shirt", exact: true }),
   ).toBeVisible();
-  await productPage.addTshirtToCart();
+  await productPage.addProductToCart("Cotton T-Shirt");
 
   await productPage.openCart();
   await expect(page).toHaveURL("/#/cart");
